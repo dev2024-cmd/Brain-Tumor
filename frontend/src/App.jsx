@@ -219,7 +219,7 @@ export default function App() {
   }, [customSweeps]);
 
   useEffect(() => {
-    async function loadInitial() {
+    async function loadInitial(attempt = 1) {
       try {
         const [healthRes, dsRes, metricsRes, histRes] = await Promise.all([
           fetch(`${API_BASE}/api/health`),
@@ -232,6 +232,7 @@ export default function App() {
         }
         const healthData = await healthRes.json();
         setApiStatus("connected");
+        setErrorMsg("");
         setDatasetSummary(await dsRes.json());
         setModelMetrics(await metricsRes.json());
         if (histRes.ok) {
@@ -244,9 +245,13 @@ export default function App() {
           setDbMode("supabase");
         }
       } catch (err) {
+        if (attempt < 3) {
+          window.setTimeout(() => loadInitial(attempt + 1), 1500);
+          return;
+        }
         setApiStatus("offline");
         setErrorMsg(
-          `Could not connect to FastAPI backend (${err.message}). Start FastAPI with: uvicorn backend.main:app --reload`
+          `Could not connect to FastAPI backend (${err.message}). Wait a moment for cold start and refresh the page.`
         );
       }
     }
