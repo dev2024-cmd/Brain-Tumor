@@ -132,7 +132,7 @@ tr:last-child td { border-bottom:0; }
 
 </style></head><body><div id="root"></div><script type="text/babel">const { useEffect, useMemo, useState } = React;
 const API_BASE =
-  window.location.port === "5173" ? "" : "http://127.0.0.1:8000";
+  window.location.protocol === "file:" ? "http://127.0.0.1:8000" : "";
 
 const STORAGE_KEYS = {
   HISTORY: "tumor_s11_prediction_history_v1",
