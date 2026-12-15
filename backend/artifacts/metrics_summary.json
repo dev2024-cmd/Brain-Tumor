@@ -1,0 +1,231 @@
+{
+  "dataset_info": {
+    "total_points_per_sweep": 1001,
+    "total_labelled_rows": 2002,
+    "train_rows": 1602,
+    "test_rows": 400,
+    "frequency_min_ghz": 30.0,
+    "frequency_max_ghz": 70.0,
+    "frequency_step_ghz": 0.04,
+    "sweep_count_per_class": 1,
+    "labels": {
+      "0": "without_tumor",
+      "1": "with_tumor"
+    },
+    "features": [
+      "frequency_ghz",
+      "s11_db",
+      "s11_linear",
+      "reflected_power_ratio",
+      "vswr",
+      "delta_from_healthy_db",
+      "abs_delta_from_healthy_db"
+    ]
+  },
+  "resonance_analysis": {
+    "without_tumor_dips": [
+      {
+        "frequency_ghz": 33.16,
+        "s11_db": -32.246157
+      },
+      {
+        "frequency_ghz": 36.52,
+        "s11_db": -30.066333
+      },
+      {
+        "frequency_ghz": 43.16,
+        "s11_db": -23.851234
+      },
+      {
+        "frequency_ghz": 52.759998,
+        "s11_db": -18.096428
+      },
+      {
+        "frequency_ghz": 57.639999,
+        "s11_db": -20.097192
+      },
+      {
+        "frequency_ghz": 62.240002,
+        "s11_db": -36.645965
+      },
+      {
+        "frequency_ghz": 66.959999,
+        "s11_db": -19.842725
+      }
+    ],
+    "with_tumor_dips": [
+      {
+        "frequency_ghz": 33.16,
+        "s11_db": -32.433184
+      },
+      {
+        "frequency_ghz": 36.560001,
+        "s11_db": -31.003834
+      },
+      {
+        "frequency_ghz": 43.200001,
+        "s11_db": -24.649087
+      },
+      {
+        "frequency_ghz": 52.799999,
+        "s11_db": -18.604944
+      },
+      {
+        "frequency_ghz": 57.799999,
+        "s11_db": -19.856146
+      },
+      {
+        "frequency_ghz": 62.360001,
+        "s11_db": -44.640433
+      },
+      {
+        "frequency_ghz": 66.919998,
+        "s11_db": -20.395848
+      }
+    ],
+    "primary_resonance_without_tumor": {
+      "frequency_ghz": 62.240002,
+      "s11_db": -36.645965
+    },
+    "primary_resonance_with_tumor": {
+      "frequency_ghz": 62.360001,
+      "s11_db": -44.640433
+    }
+  },
+  "models": {
+    "logistic_regression": {
+      "display_name": "Logistic Regression (Base)",
+      "test_metrics": {
+        "accuracy": 0.8675,
+        "precision": 0.9455,
+        "recall": 0.78,
+        "f1_score": 0.8548,
+        "roc_auc": 0.9481,
+        "confusion_matrix": [
+          [
+            191,
+            9
+          ],
+          [
+            44,
+            156
+          ]
+        ]
+      },
+      "cv_5fold_mean_accuracy": 0.9451,
+      "cv_5fold_std": 0.0103,
+      "unseen_band_holdout_accuracy": 0.9502,
+      "feature_weights": [
+        {
+          "feature": "abs_delta_from_healthy_db",
+          "weight": 7.7473
+        },
+        {
+          "feature": "reflected_power_ratio",
+          "weight": -1.913
+        },
+        {
+          "feature": "s11_linear",
+          "weight": 1.6067
+        },
+        {
+          "feature": "delta_from_healthy_db",
+          "weight": -1.074
+        },
+        {
+          "feature": "vswr",
+          "weight": 0.8668
+        },
+        {
+          "feature": "frequency_ghz",
+          "weight": -0.8141
+        },
+        {
+          "feature": "s11_db",
+          "weight": 0.255
+        }
+      ]
+    },
+    "svm": {
+      "display_name": "Support Vector Machine (RBF)",
+      "test_metrics": {
+        "accuracy": 0.9675,
+        "precision": 1.0,
+        "recall": 0.935,
+        "f1_score": 0.9664,
+        "roc_auc": 0.9982,
+        "confusion_matrix": [
+          [
+            200,
+            0
+          ],
+          [
+            13,
+            187
+          ]
+        ]
+      },
+      "cv_5fold_mean_accuracy": 0.9885,
+      "cv_5fold_std": 0.0054,
+      "unseen_band_holdout_accuracy": 0.6196
+    },
+    "random_forest": {
+      "display_name": "Random Forest Classifier",
+      "test_metrics": {
+        "accuracy": 0.9825,
+        "precision": 1.0,
+        "recall": 0.965,
+        "f1_score": 0.9822,
+        "roc_auc": 0.9996,
+        "confusion_matrix": [
+          [
+            200,
+            0
+          ],
+          [
+            7,
+            193
+          ]
+        ]
+      },
+      "cv_5fold_mean_accuracy": 1.0,
+      "cv_5fold_std": 0.0,
+      "unseen_band_holdout_accuracy": 0.9385,
+      "feature_importances": [
+        {
+          "feature": "abs_delta_from_healthy_db",
+          "importance": 0.3791
+        },
+        {
+          "feature": "delta_from_healthy_db",
+          "importance": 0.2491
+        },
+        {
+          "feature": "frequency_ghz",
+          "importance": 0.1523
+        },
+        {
+          "feature": "s11_db",
+          "importance": 0.0583
+        },
+        {
+          "feature": "vswr",
+          "importance": 0.0574
+        },
+        {
+          "feature": "reflected_power_ratio",
+          "importance": 0.0545
+        },
+        {
+          "feature": "s11_linear",
+          "importance": 0.0492
+        }
+      ]
+    }
+  },
+  "hyperparameters": {
+    "rf_estimators": 150,
+    "svm_c": 10.0,
+    "lr_c": 1.0
+  }
+}

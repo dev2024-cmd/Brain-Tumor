@@ -1,0 +1,16 @@
+[project]
+name = "tumor-s11-detection"
+version = "1.0.0"
+description = "EM-Wave S11 Antenna Tumor Detection (FastAPI + React + Supabase)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+    "scikit-learn>=1.5.0",
+    "numpy>=2.0.0",
+    "python-multipart>=0.0.9",
+    "requests>=2.31.0",
+]
+
+[tool.vercel]
+entrypoint = "main:app"
