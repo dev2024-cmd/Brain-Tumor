@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 const API_BASE =
-  window.location.protocol === "file:" ? "http://127.0.0.1:8000" : "";
+  window.location.protocol === "file:"
+    ? "http://127.0.0.1:8000"
+    : window.location.hostname === "brain-tumor-eta.vercel.app"
+      ? "https://brain-tumor-gv5g.vercel.app"
+      : "";
 
 const STORAGE_KEYS = {
   HISTORY: "tumor_s11_prediction_history_v1",
