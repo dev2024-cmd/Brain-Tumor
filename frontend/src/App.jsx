@@ -169,6 +169,37 @@ function S11SpectrumChart({ curve, highlightPoint, customSweepPoints }) {
   );
 }
 
+function ResultVisualizations({ points, predictions, metrics }) {
+  const confusionModels = Object.entries(metrics?.models || {}).filter(([, model]) =>
+    Array.isArray(model?.test_metrics?.confusion_matrix)
+  );
+  const chartPoints = (points || []).filter((p) => Number.isFinite(p.frequency_ghz) && Number.isFinite(p.s11_db));
+  const minF = Math.min(...chartPoints.map((p) => p.frequency_ghz), 0);
+  const maxF = Math.max(...chartPoints.map((p) => p.frequency_ghz), 1);
+  const minS = Math.min(...chartPoints.map((p) => p.s11_db), -1);
+  const maxS = Math.max(...chartPoints.map((p) => p.s11_db), 0);
+  const x = (f) => 28 + ((f - minF) / (maxF - minF || 1)) * 540;
+  const y = (s) => 190 - ((s - minS) / (maxS - minS || 1)) * 160;
+  const modelItems = Object.entries(predictions || {});
+  const isTumor = (item) => item?.label === 1;
+
+  return <div className="result-visualizations">
+    <details className="result-disclosure"><summary>Scatter plot</summary>
+      {chartPoints.length ? <div className="chart-wrap"><svg viewBox="0 0 590 220" role="img" aria-label="S11 measurements by frequency">
+        <line x1="28" y1="190" x2="568" y2="190" stroke="#9aafbf"/><line x1="28" y1="25" x2="28" y2="190" stroke="#9aafbf"/>
+        {chartPoints.map((p, i) => <circle key={i} cx={x(p.frequency_ghz)} cy={y(p.s11_db)} r="4" fill="#168b83"><title>{p.frequency_ghz} GHz, {p.s11_db} dB</title></circle>)}
+        <text x="260" y="214" fill="#637b8f" fontSize="12">Frequency (GHz)</text><text x="5" y="18" fill="#637b8f" fontSize="12">S11 (dB)</text>
+      </svg></div> : <p className="muted">A sweep with multiple measurement points is needed for this plot.</p>}
+    </details>
+    <details className="result-disclosure"><summary>Confusion matrix</summary>
+      {confusionModels.length ? <div className="grid-3">{confusionModels.map(([key, model]) => <div key={key}><strong>{MODEL_LABELS[key] || key}</strong><div className="confusion-grid">{model.test_metrics.confusion_matrix.flat().map((v, i) => <span key={i}>{v}</span>)}</div><small className="muted">TN · FP · FN · TP</small></div>)}</div> : <p className="muted">Model evaluation metrics are not available.</p>}
+    </details>
+    <details className="result-disclosure"><summary>Prediction heatmap</summary>
+      {modelItems.length ? <div className="heatmap-row">{modelItems.map(([key, item]) => { const score = item.tumor_probability ?? item.primary_band_tumor_probability ?? item.mean_tumor_probability ?? 0; return <div key={key} className="heat-cell" style={{ background: `rgba(189, 104, 98, ${0.12 + 0.78 * score})` }}><strong>{MODEL_LABELS[key] || key}</strong><span>{(score * 100).toFixed(1)}% tumor probability</span></div>; })}</div> : <p className="muted">Prediction scores are not available.</p>}
+    </details>
+  </div>;
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState("overview");
   const [apiStatus, setApiStatus] = useState("checking");
@@ -188,8 +219,8 @@ export default function App() {
   );
 
   // Single-point prediction form
-  const [pointFreq, setPointFreq] = useState("62.36");
-  const [pointS11, setPointS11] = useState("-44.64");
+  const [pointFreq, setPointFreq] = useState("");
+  const [pointS11, setPointS11] = useState("");
   const [pointResult, setPointResult] = useState(null);
   const [predictingPoint, setPredictingPoint] = useState(false);
 
@@ -829,7 +860,7 @@ export default function App() {
                       {(pointResult.consensus.mean_tumor_probability * 100).toFixed(1)}% Tumor Prob
                     </span>
                   </div>
-                  <table>
+                  <details className="result-disclosure"><summary>View Logistic Regression, SVM, and Random Forest predictions</summary><table>
                     <thead>
                       <tr>
                         <th>Model</th>
@@ -852,8 +883,9 @@ export default function App() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </table></details>
                   <p className="input-hint">*Model scores are not validated clinical confidence values. This is an experimental research output.</p>
+                  <ResultVisualizations points={testedSweepPoints} predictions={pointResult.predictions} metrics={modelMetrics} />
                 </div>
               )}
             </div>
@@ -914,7 +946,7 @@ export default function App() {
                       {sweepResult.primary_resonance.frequency_ghz} GHz
                     </span>
                   </div>
-                  <table>
+                  <details className="result-disclosure"><summary>View Logistic Regression, SVM, and Random Forest predictions</summary><table>
                     <thead>
                       <tr>
                         <th>Model</th>
@@ -943,8 +975,9 @@ export default function App() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </table></details>
                   <p className="input-hint">Model scores are not validated clinical confidence values. Class labels and scores come from the existing prediction API.</p>
+                  <ResultVisualizations points={testedSweepPoints} predictions={sweepResult.predictions} metrics={modelMetrics} />
                 </div>
               )}
             </div>

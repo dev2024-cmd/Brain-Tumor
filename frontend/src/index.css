@@ -112,6 +112,16 @@ tr:last-child td { border-bottom:0; }
 .prediction-panel.tumor { border-color:#efceca; background:#fff7f6; }
 .prediction-panel.healthy { border-color:#c7e7da; background:#f4fcf8; }
 .prediction-panel.inconclusive { border-color:#eadcae; background:#fffaf0; }
+.result-disclosure { margin:12px 0; border:1px solid var(--line); border-radius:11px; background:#fbfdfe; overflow:hidden; }
+.result-disclosure summary { padding:11px 13px; color:#24516c; font-weight:750; cursor:pointer; }
+.result-disclosure[open] summary { border-bottom:1px solid var(--line); background:#f2f8fb; }
+.result-disclosure > table { margin:0; }
+.confusion-grid { display:grid; grid-template-columns:repeat(2, minmax(42px, 1fr)); max-width:150px; margin-top:7px; border:1px solid var(--line); }
+.confusion-grid span { padding:8px; text-align:center; background:#e8f5f3; border:1px solid white; font-weight:800; }
+.heatmap-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; padding:12px; }
+.heat-cell { display:flex; flex-direction:column; gap:4px; padding:13px; border:1px solid #e9d7d4; border-radius:9px; color:#573b39; }
+.heat-cell span { font-size:.8rem; }
+.result-visualizations { margin-top:12px; }
 .result-title { margin:0 0 4px; color:var(--navy); font-size:1.22rem; }
 .spinner { width:17px;height:17px;border:2px solid #ffffff70;border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite; }
 @keyframes spin { to { transform:rotate(360deg); } }
