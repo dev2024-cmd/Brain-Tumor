@@ -138,3 +138,28 @@ tr:last-child td { border-bottom:0; }
 
 .loading-state { display:flex; align-items:center; gap:10px; color:#34566e; }
 .loading-state .spinner { border-color:#bdd8e3; border-top-color:#167da0; }
+
+.prediction-plot-card { margin: 14px 0; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.prediction-plot-card .section-heading { margin: 0 0 14px; }
+.prediction-plot-card .section-heading h3 { margin: 0; color: var(--navy); }
+.score-legend { display: flex; gap: 18px; flex-wrap: wrap; margin: 8px 0 14px; color: #526a80; font-size: .78rem; }
+.score-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.healthy-swatch { background: #168b83; }.tumor-swatch { background: #bd6862; }
+.score-axis,.score-row { display: grid; grid-template-columns: minmax(150px,1fr) minmax(180px,2fr) minmax(115px,.8fr); gap: 12px; align-items: center; }
+.score-axis { color: #73879b; font-size: .7rem; padding: 0 10px 6px; }
+.score-axis>div { display:flex; justify-content:space-between; }
+.score-row { padding: 10px; border-top: 1px solid #e7eef3; color: var(--navy); font-size: .8rem; }
+.score-bar { width:100%;height:20px;display:flex;overflow:hidden;border-radius:5px;background:#edf3f6;box-shadow:inset 0 0 0 1px #dce7ee; }
+.score-segment { height:100%; transition:width .3s ease; }
+.healthy-segment { background:#168b83; }.tumor-segment { background:#bd6862; }
+.score-footnote { margin:9px 0 15px; color:#73879b; font-size:.73rem; }
+.prediction-heatmap { border-top:1px solid var(--line); padding-top:13px; }
+.prediction-heatmap h4 { margin:0 0 3px; color:var(--navy); }
+.prediction-heatmap p { margin:0 0 8px; }
+.heatmap-grid { display:grid; grid-template-columns:minmax(145px,1.4fr) repeat(2,minmax(75px,.75fr)) minmax(120px,1fr); gap:4px; align-items:stretch; }
+.heatmap-heading { padding:8px; background:#f3f8fb; color:#62758d; font-size:.68rem; font-weight:800; text-transform:uppercase; }
+.heatmap-model,.heatmap-output,.heatmap-value { display:flex;align-items:center;padding:9px;border-radius:5px;font-size:.76rem; }
+.heatmap-model,.heatmap-output { background:#f7fafc;color:#344e68;font-weight:700; }
+.heatmap-value { justify-content:center;color:#543d3a;font-weight:800;border:1px solid #ffffffaa; }
+@media(max-width:620px) { .score-axis,.score-row { grid-template-columns:1fr;gap:6px; }.score-axis>span:last-child { display:none; }.heatmap-grid { grid-template-columns:minmax(110px,1.3fr) repeat(2,minmax(58px,.7fr)); }.heatmap-heading:last-child,.heatmap-output { display:none; } }

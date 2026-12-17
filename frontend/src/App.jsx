@@ -184,10 +184,42 @@ function ResultVisualizations({ points, predictions, metrics }) {
   const maxS = Math.max(...chartPoints.map((p) => p.s11_db), 0);
   const x = (f) => 28 + ((f - minF) / (maxF - minF || 1)) * 540;
   const y = (s) => 190 - ((s - minS) / (maxS - minS || 1)) * 160;
-  const modelItems = Object.entries(predictions || {});
-  const isTumor = (item) => item?.label === 1;
+  const modelItems = Object.entries(predictions || {}).map(([key, item]) => {
+    const tumor = Math.max(0, Math.min(1, item.tumor_probability ?? item.primary_band_tumor_probability ?? item.mean_tumor_probability ?? 0));
+    const healthy = Math.max(0, Math.min(1, item.healthy_probability ?? 1 - tumor));
+    return { key, item, tumor, healthy };
+  });
 
   return <div className="result-visualizations">
+    <section className="prediction-plot-card" aria-label="Prediction scores by model">
+      <div className="section-heading"><div><h3>Prediction results by model</h3><p>Compare the existing models' output scores for this input.</p></div></div>
+      {modelItems.length ? <>
+        <div className="score-legend"><span><i className="legend-swatch healthy-swatch"/>No tumor score</span><span><i className="legend-swatch tumor-swatch"/>Tumor score</span></div>
+        <div className="score-axis"><span>Model</span><div><span>0%</span><span>50%</span><span>100%</span></div><span>Prediction</span></div>
+        {modelItems.map(({ key, item, tumor, healthy }) => <div className="score-row" key={key}>
+          <strong>{MODEL_LABELS[key] || key}</strong>
+          <div className="score-bar" role="img" aria-label={(MODEL_LABELS[key] || key) + ": " + (healthy * 100).toFixed(1) + " percent no-tumor score and " + (tumor * 100).toFixed(1) + " percent tumor score"}>
+            <span className="score-segment healthy-segment" style={{ width: (healthy * 100).toFixed(2) + "%" }}/>
+            <span className="score-segment tumor-segment" style={{ width: (tumor * 100).toFixed(2) + "%" }}/>
+          </div>
+          <span className={"badge " + (item.label === 1 ? "tumor" : "healthy")}>{item.class_name || (item.label === 1 ? "with_tumor" : "without_tumor")}</span>
+        </div>)}
+        <div className="score-footnote">These are model output scores, not validated clinical confidence values.</div>
+        <div className="prediction-heatmap">
+          <h4>Prediction heatmap</h4>
+          <p className="muted">Darker cells indicate a higher score from that model.</p>
+          <div className="heatmap-grid" role="table" aria-label="Tumor and no-tumor model scores">
+            <div className="heatmap-heading" role="columnheader">Model</div><div className="heatmap-heading" role="columnheader">No tumor</div><div className="heatmap-heading" role="columnheader">Tumor</div><div className="heatmap-heading" role="columnheader">Output</div>
+            {modelItems.map(({ key, item, tumor, healthy }) => <React.Fragment key={key}>
+              <div className="heatmap-model" role="rowheader">{MODEL_LABELS[key] || key}</div>
+              <div className="heatmap-value healthy-heat" style={{ backgroundColor: "rgba(22,139,131," + (0.12 + 0.76 * healthy).toFixed(3) + ")" }}>{(healthy * 100).toFixed(1)}%</div>
+              <div className="heatmap-value tumor-heat" style={{ backgroundColor: "rgba(189,104,98," + (0.12 + 0.76 * tumor).toFixed(3) + ")" }}>{(tumor * 100).toFixed(1)}%</div>
+              <div className="heatmap-output">{item.class_name || (item.label === 1 ? "with_tumor" : "without_tumor")}</div>
+            </React.Fragment>)}
+          </div>
+        </div>
+      </> : <p className="muted">Prediction scores are not available.</p>}
+    </section>
     <details className="result-disclosure"><summary>Scatter plot</summary>
       {chartPoints.length ? <div className="chart-wrap"><svg viewBox="0 0 590 220" role="img" aria-label="S11 measurements by frequency">
         <line x1="28" y1="190" x2="568" y2="190" stroke="#9aafbf"/><line x1="28" y1="25" x2="28" y2="190" stroke="#9aafbf"/>
@@ -196,10 +228,7 @@ function ResultVisualizations({ points, predictions, metrics }) {
       </svg></div> : <p className="muted">A sweep with multiple measurement points is needed for this plot.</p>}
     </details>
     <details className="result-disclosure"><summary>Confusion matrix</summary>
-      {confusionModels.length ? <div className="grid-3">{confusionModels.map(([key, model]) => <div key={key}><strong>{MODEL_LABELS[key] || key}</strong><div className="confusion-grid">{model.test_metrics.confusion_matrix.flat().map((v, i) => <span key={i}>{v}</span>)}</div><small className="muted">TN · FP · FN · TP</small></div>)}</div> : <p className="muted">Model evaluation metrics are not available.</p>}
-    </details>
-    <details className="result-disclosure"><summary>Prediction heatmap</summary>
-      {modelItems.length ? <div className="heatmap-row">{modelItems.map(([key, item]) => { const score = item.tumor_probability ?? item.primary_band_tumor_probability ?? item.mean_tumor_probability ?? 0; return <div key={key} className="heat-cell" style={{ background: `rgba(189, 104, 98, ${0.12 + 0.78 * score})` }}><strong>{MODEL_LABELS[key] || key}</strong><span>{(score * 100).toFixed(1)}% tumor probability</span></div>; })}</div> : <p className="muted">Prediction scores are not available.</p>}
+      {confusionModels.length ? <div className="grid-3">{confusionModels.map(([key, model]) => <div key={key}><strong>{MODEL_LABELS[key] || key}</strong><div className="confusion-grid">{model.test_metrics.confusion_matrix.flat().map((v, i) => <span key={i}>{v}</span>)}</div><small className="muted">TN | FP | FN | TP</small></div>)}</div> : <p className="muted">Model evaluation metrics are not available.</p>}
     </details>
   </div>;
 }
