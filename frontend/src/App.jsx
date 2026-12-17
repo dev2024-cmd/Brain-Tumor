@@ -173,7 +173,7 @@ function S11SpectrumChart({ curve, highlightPoint, customSweepPoints }) {
   );
 }
 
-function ResultVisualizations({ points, predictions, metrics }) {
+function ResultVisualizations({ points, predictions, metrics, referenceCurve }) {
   const confusionModels = Object.entries(metrics?.models || {}).filter(([, model]) =>
     Array.isArray(model?.test_metrics?.confusion_matrix)
   );
@@ -184,6 +184,30 @@ function ResultVisualizations({ points, predictions, metrics }) {
   const maxS = Math.max(...chartPoints.map((p) => p.s11_db), 0);
   const x = (f) => 28 + ((f - minF) / (maxF - minF || 1)) * 540;
   const y = (s) => 190 - ((s - minS) / (maxS - minS || 1)) * 160;
+  const referenceRows = referenceCurve || [];
+  const stride = Math.max(1, Math.ceil(referenceRows.length / 90));
+  const slopeRows = (rows, key, name, color) => rows.map((row, index) => {
+    const before = rows[Math.max(0, index - 1)];
+    const after = rows[Math.min(rows.length - 1, index + 1)];
+    const dx = after.frequency_ghz - before.frequency_ghz;
+    return { frequency: row.frequency_ghz, s11: row[key], slope: dx ? (after[key] - before[key]) / dx : 0, name, color };
+  });
+  const threeDSeries = [
+    { name: "Healthy reference", color: "#168b83", rows: slopeRows(referenceRows.filter((_, i) => i % stride === 0 || i === referenceRows.length - 1), "without_tumor_s11_db", "Healthy reference", "#168b83") },
+    { name: "Tumor reference", color: "#bd6862", rows: slopeRows(referenceRows.filter((_, i) => i % stride === 0 || i === referenceRows.length - 1), "with_tumor_s11_db", "Tumor reference", "#bd6862") },
+    ...(chartPoints.length ? [{ name: "Input measurements", color: "#2878d0", rows: slopeRows(chartPoints, "s11_db", "Input measurements", "#2878d0") }] : []),
+  ].filter((series) => series.rows.length > 1);
+  const all3d = threeDSeries.flatMap((series) => series.rows);
+  const range = (key) => { const values = all3d.map((row) => row[key]); return [Math.min(...values), Math.max(...values)]; };
+  const [fMin, fMax] = range("frequency");
+  const [sMin, sMax] = range("s11");
+  const [dMin, dMax] = range("slope");
+  const project = (row) => {
+    const a = (row.frequency - fMin) / (fMax - fMin || 1);
+    const b = (row.s11 - sMin) / (sMax - sMin || 1);
+    const c = (row.slope - dMin) / (dMax - dMin || 1);
+    return { x: 105 + a * 490 + c * 95, y: 326 - b * 220 - c * 105 };
+  };
   const modelItems = Object.entries(predictions || {}).map(([key, item]) => {
     const tumor = Math.max(0, Math.min(1, item.tumor_probability ?? item.primary_band_tumor_probability ?? item.mean_tumor_probability ?? 0));
     const healthy = Math.max(0, Math.min(1, item.healthy_probability ?? 1 - tumor));
@@ -219,6 +243,19 @@ function ResultVisualizations({ points, predictions, metrics }) {
           </div>
         </div>
       </> : <p className="muted">Prediction scores are not available.</p>}
+    </section>
+    <section className="prediction-plot-card" aria-label="Three dimensional S11 measurement scatter plot">
+      <div className="section-heading"><div><h3>3D S11 measurement comparison</h3><p>Frequency, return loss, and local slope show the shape of each measured signal.</p></div></div>
+      {threeDSeries.length ? <>
+        <div className="score-legend">{threeDSeries.map((series) => <span key={series.name}><i className="legend-swatch" style={{ background: series.color }}/>{series.name}</span>)}</div>
+        <div className="chart-wrap three-d-chart"><svg viewBox="0 0 760 410" role="img" aria-label="Three dimensional scatter and line plot comparing S11 by frequency and local slope">
+          <path d="M105 326 L595 326 L690 221 L200 221 Z M105 326 L105 106 L200 1 L200 221 M105 106 L595 106 L690 1 L200 1 M595 326 L690 221 L690 1" fill="#f5f9fb" stroke="#bfd0dc" strokeWidth="1.2"/>
+          {[0,1,2,3,4].map((i) => <g key={i} opacity=".75"><path d={`M${105+i*122.5} 326 L${200+i*122.5} 221`} stroke="#d7e2e9"/><path d={`M105 ${326-i*55} L595 ${326-i*55}`} stroke="#d7e2e9"/><path d={`M105 ${326-i*55} L200 ${221-i*55}`} stroke="#d7e2e9"/></g>)}
+          <text x="345" y="379" fill="#526b80" fontSize="14">Frequency (GHz)</text><text x="15" y="199" fill="#526b80" fontSize="13" transform="rotate(-90 15 199)">S11 (dB)</text><text x="615" y="344" fill="#526b80" fontSize="13" transform="rotate(-48 615 344)">Local slope (dB/GHz)</text>
+          {threeDSeries.map((series) => <g key={series.name}><polyline points={series.rows.map((row) => { const pt=project(row); return `${pt.x},${pt.y}`; }).join(" ")} fill="none" stroke={series.color} strokeWidth={series.name === "Input measurements" ? 2.8 : 2} strokeDasharray={series.name === "Tumor reference" ? "7 5" : undefined} opacity=".85"/>{series.rows.map((row, i) => { const pt=project(row); return <circle key={i} cx={pt.x} cy={pt.y} r={series.name === "Input measurements" ? 3.6 : 2.5} fill={series.color}><title>{series.name}: {row.frequency.toFixed(3)} GHz, {row.s11.toFixed(2)} dB, slope {row.slope.toFixed(2)} dB/GHz</title></circle>; })}</g>)}
+        </svg></div>
+        <p className="score-footnote">The slope axis is calculated from adjacent frequency measurements. This plot visualizes signal shape; classification comes from the existing model output above.</p>
+      </> : <p className="muted">Reference curves are loading.</p>}
     </section>
     <details className="result-disclosure"><summary>Scatter plot</summary>
       {chartPoints.length ? <div className="chart-wrap"><svg viewBox="0 0 590 220" role="img" aria-label="S11 measurements by frequency">
@@ -918,7 +955,7 @@ export default function App() {
                     </tbody>
                   </table></details>
                   <p className="input-hint">*Model scores are not validated clinical confidence values. This is an experimental research output.</p>
-                  <ResultVisualizations points={testedSweepPoints} predictions={pointResult.predictions} metrics={modelMetrics} />
+                  <ResultVisualizations points={testedSweepPoints} predictions={pointResult.predictions} metrics={modelMetrics} referenceCurve={datasetSummary?.curve} />
                 </div>
               )}
             </div>
@@ -1010,7 +1047,7 @@ export default function App() {
                     </tbody>
                   </table></details>
                   <p className="input-hint">Model scores are not validated clinical confidence values. Class labels and scores come from the existing prediction API.</p>
-                  <ResultVisualizations points={testedSweepPoints} predictions={sweepResult.predictions} metrics={modelMetrics} />
+                  <ResultVisualizations points={testedSweepPoints} predictions={sweepResult.predictions} metrics={modelMetrics} referenceCurve={datasetSummary?.curve} />
                 </div>
               )}
             </div>
